@@ -3,161 +3,207 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GTA Buenos Aires</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GTA Buenos Aires 0.2</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#78909c;font-family:Arial}
-#hud{position:fixed;top:15px;left:15px;color:white;
-background:#111b;padding:13px;border-radius:10px;z-index:2}
-#controls{position:fixed;bottom:25px;left:20px;z-index:3}
-button{background:#222c;color:white;border:1px solid #aaa;
-border-radius:12px;padding:15px;font-size:20px}
-#right{position:fixed;bottom:30px;right:20px;z-index:3}
-#right button{font-size:15px}
+body{margin:0;overflow:hidden;font-family:Arial}
+#hud{position:fixed;top:12px;left:12px;background:#17212ddd;color:white;padding:12px;border-radius:12px;z-index:3}
+#controls{position:fixed;bottom:20px;left:15px;z-index:4}
+button{background:#202bceaa;color:white;border:2px solid #ffffff88;border-radius:13px;padding:15px;font-size:20px;touch-action:none}
+#actions{position:fixed;bottom:25px;right:12px;z-index:4;display:flex;flex-direction:column;gap:10px}
+#actions button{font-size:14px}
 </style>
 </head>
 <body>
 <div id="hud">
 <b>🇦🇷 GTA BUENOS AIRES</b><br>
 <small>BERAZATEGUI / QUILMES</small><br>
-<span id="status">Explorando la ciudad</span>
+<span id="status">A pie</span>
 </div>
 
 <div id="controls">
-<button id="forward">⬆️</button><br>
+<button id="up">⬆️</button><br>
 <button id="left">⬅️</button>
-<button id="back">⬇️</button>
-<button id="turn">➡️</button>
+<button id="down">⬇️</button>
+<button id="right">➡️</button>
 </div>
-
-<div id="right">
-<button id="camera">CAMBIAR CÁMARA</button>
+<div id="actions">
+<button id="enter">ENTRAR AL AUTO</button>
+<button id="cameraBtn">CAMBIAR CÁMARA</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x87b8dc);
-scene.fog=new THREE.Fog(0x87b8dc,35,180);
+scene.background=new THREE.Color(0x91b9d5);
+scene.fog=new THREE.Fog(0x91b9d5,45,180);
 
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x52604a,2));
+scene.add(new THREE.HemisphereLight(0xffffff,0x62645c,2));
 const sun=new THREE.DirectionalLight(0xffffff,2);
 sun.position.set(30,60,20);
 sun.castShadow=true;
 scene.add(sun);
 
-function block(x,y,z,w,h,d,color){
+function box(parent,x,y,z,w,h,d,color){
 const m=new THREE.Mesh(
 new THREE.BoxGeometry(w,h,d),
-new THREE.MeshStandardMaterial({color,roughness:.85}));
+new THREE.MeshStandardMaterial({color,roughness:.8})
+);
 m.position.set(x,y+h/2,z);
 m.castShadow=true;
 m.receiveShadow=true;
-scene.add(m);
+parent.add(m);
 return m;
 }
 
-// Suelo
-block(0,-1,0,200,1,200,0x777777);
+// Ciudad
+box(scene,0,-1,0,200,1,200,0x777777);
+box(scene,0,.01,0,12,.05,200,0x33363b);
+box(scene,0,.02,0,200,.05,12,0x33363b);
 
-// Calles
-block(0,.01,0,12,.05,200,0x30343a);
-block(0,.02,0,200,.05,12,0x30343a);
-
-// Veredas
 for(let i=-90;i<=90;i+=18){
-block(i,0,0,2,.12,200,0xb6b1a5);
-block(0,0,i,200,.12,2,0xb6b1a5);
+box(scene,i,0,0,2,.12,200,0xc0b9a9);
+box(scene,0,0,i,200,.12,2,0xc0b9a9);
 }
 
-// Edificios
+const colors=[0xb9aa98,0xabb9bd,0xd2c8b8,0x9caaa0,0xb9b6a8];
 for(let x=-85;x<=85;x+=18){
 for(let z=-85;z<=85;z+=18){
 if(Math.abs(x)<10||Math.abs(z)<10)continue;
-let h=8+Math.random()*23;
-let colors=[0xc4b6a3,0xa7b2bb,0xd0c7b4,0x999c99];
-block(x,.1,z,11,h,11,colors[Math.floor(Math.random()*4)]);
+let h=8+Math.random()*22;
+box(scene,x,.1,z,11,h,11,colors[Math.floor(Math.random()*colors.length)]);
 }
 }
 
 // Jugador
 const player=new THREE.Group();
-const body=block(0,0,0,0.8,1.4,0.5,0x252e43);
-body.position.y=.9;
-player.add(body);
+box(player,0,.3,0,.8,1.1,.5,0x263d70);
 const head=new THREE.Mesh(
-new THREE.SphereGeometry(.35,16,16),
-new THREE.MeshStandardMaterial({color:0xd5a47e}));
-head.position.y=1.85;
+new THREE.SphereGeometry(.34,16,16),
+new THREE.MeshStandardMaterial({color:0xd4a47d})
+);
+head.position.y=1.65;
 player.add(head);
 scene.add(player);
 
 // Auto
 const car=new THREE.Group();
-block(0,.3,0,2,0.7,4,0x1465a0).position.set(0,.3,0);
-block(0,.9,-.3,1.7,.8,2,0x8caec2);
-for(let x of [-.95,.95]){
-for(let z of [-1.25,1.25]){
-let wheel=new THREE.Mesh(
-new THREE.CylinderGeometry(.35,.35,.25,16),
-new THREE.MeshStandardMaterial({color:0x171717}));
+box(car,0,.5,0,2, .7,4,0xc52b25);
+box(car,0,1.15,-.3,1.7,.7,2,0x8ebacb);
+
+for(const x of [-1.05,1.05]){
+for(const z of [-1.25,1.25]){
+const wheel=new THREE.Mesh(
+new THREE.CylinderGeometry(.38,.38,.24,20),
+new THREE.MeshStandardMaterial({color:0x171717})
+);
 wheel.rotation.z=Math.PI/2;
-wheel.position.set(x,.35,z);
+wheel.position.set(x,.4,z);
 car.add(wheel);
 }}
-car.position.set(5,0,5);
+car.position.set(3,0,3);
 scene.add(car);
 
-let speed=0,rotation=0,third=true;
+let driving=false;
+let third=true;
+let rotation=0;
+let carSpeed=0;
 const keys={};
+
 function bind(id,key){
-let b=document.getElementById(id);
-b.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true});
-b.addEventListener('pointerup',()=>keys[key]=false);
-b.addEventListener('pointerleave',()=>keys[key]=false);
-b.addEventListener('pointercancel',()=>keys[key]=false);
+const el=document.getElementById(id);
+el.addEventListener('pointerdown',e=>{
+e.preventDefault();
+keys[key]=true;
+});
+function release(){
+keys[key]=false;
 }
-bind('forward','w');bind('back','s');
-bind('left','a');bind('turn','d');
+el.addEventListener('pointerup',release);
+el.addEventListener('pointercancel',release);
+el.addEventListener('pointerleave',release);
+}
+bind('up','w');
+bind('down','s');
+bind('left','a');
+bind('right','d');
 
-addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.getElementById('enter').onclick=()=>{
+if(!driving){
+const distance=player.position.distanceTo(car.position);
+if(distance<6){
+driving=true;
+document.getElementById('status').textContent='Conduciendo 🚘';
+document.getElementById('enter').textContent='SALIR DEL AUTO';
+}else{
+document.getElementById('status').textContent='Acercate al auto';
+}
+}else{
+driving=false;
+player.position.set(
+car.position.x+2*Math.cos(car.rotation.y),
+0,
+car.position.z-2*Math.sin(car.rotation.y)
+);
+document.getElementById('status').textContent='A pie';
+document.getElementById('enter').textContent='ENTRAR AL AUTO';
+}
+};
 
-document.getElementById('camera').onclick=()=>third=!third;
+document.getElementById('cameraBtn').onclick=()=>third=!third;
 
 function animate(){
 requestAnimationFrame(animate);
+
+if(driving){
+if(keys.a)car.rotation.y+=.035;
+if(keys.d)car.rotation.y-=.035;
+if(keys.w)carSpeed=Math.min(carSpeed+.006,.22);
+else if(keys.s)carSpeed=Math.max(carSpeed-.006,-.12);
+else carSpeed*=.97;
+
+car.position.x+=Math.sin(car.rotation.y)*carSpeed;
+car.position.z+=Math.cos(car.rotation.y)*carSpeed;
+}else{
 if(keys.a)rotation+=.035;
 if(keys.d)rotation-=.035;
-if(keys.w)speed=Math.min(speed+.012,.18);
-else if(keys.s)speed=Math.max(speed-.012,-.12);
-else speed*=.94;
-
+let speed=keys.w?.13:keys.s?-.10:0;
 player.rotation.y=rotation;
 player.position.x+=Math.sin(rotation)*speed;
 player.position.z+=Math.cos(rotation)*speed;
+}
+
+const target=driving?car:player;
+const angle=driving?car.rotation.y:rotation;
+const height=driving?2:1.6;
+const distance=third? (driving?9:7):0;
 
 if(third){
 camera.position.set(
-player.position.x-Math.sin(rotation)*8,
-player.position.y+5,
-player.position.z-Math.cos(rotation)*8);
-camera.lookAt(player.position.x,player.position.y+1,player.position.z);
+target.position.x-Math.sin(angle)*distance,
+target.position.y+height+2,
+target.position.z-Math.cos(angle)*distance
+);
+camera.lookAt(target.position.x,target.position.y+height,target.position.z);
 }else{
-camera.position.set(player.position.x,player.position.y+1.6,player.position.z);
+camera.position.set(
+target.position.x,
+target.position.y+height,
+target.position.z
+);
 camera.lookAt(
-player.position.x+Math.sin(rotation)*10,
-player.position.y+1.6,
-player.position.z+Math.cos(rotation)*10);
+target.position.x+Math.sin(angle)*10,
+target.position.y+height,
+target.position.z+Math.cos(angle)*10
+);
 }
 renderer.render(scene,camera);
 }
