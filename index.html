@@ -205,7 +205,19 @@ target.position.y+height,
 target.position.z+Math.cos(angle)*10
 );
 }
-renderer.render(scene,camera);
+// Movimiento de peatones
+pedestrians.forEach(p=>{
+  p.model.position.z += p.direction * 0.018;
+
+  if(p.model.position.z > 35){
+    p.direction = -1;
+  }
+
+  if(p.model.position.z < -35){
+    p.direction = 1;
+  }
+});
+  renderer.render(scene,camera);
 }
 animate();
 
